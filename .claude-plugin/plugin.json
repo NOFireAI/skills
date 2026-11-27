@@ -1,0 +1,29 @@
+{
+  "name": "nofire",
+  "description": "Skills that teach coding agents to use the NOFire AI MCP server: investigate production, check deploy risk before merging, work an investigation to a fix, and build Agent Studio agents.",
+  "version": "0.1.0",
+  "author": {
+    "name": "NOFire AI",
+    "url": "https://nofire.ai"
+  },
+  "homepage": "https://docs.nofire.ai",
+  "repository": "https://github.com/NOFireAI/skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "nofire",
+    "mcp",
+    "agent-skills",
+    "production",
+    "sre",
+    "incident-response",
+    "deploy-risk",
+    "agent-studio"
+  ],
+  "skills": [
+    "./skills/investigating-production-from-the-ide",
+    "./skills/checking-deploy-risk-before-merge",
+    "./skills/working-a-nofire-investigation",
+    "./skills/building-agent-studio-agents",
+    "./skills/writing-agent-studio-workflows"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "nofire-skills",
+  "description": "Agent Skills for the NOFire AI MCP server: investigate production, check deploy risk before merging, work an investigation to a fix, and build Agent Studio agents.",
+  "owner": {
+    "name": "NOFire AI",
+    "url": "https://nofire.ai"
+  },
+  "plugins": [
+    {
+      "name": "nofire",
+      "description": "Skills that teach coding agents to use the NOFire AI MCP server: what each tool returns, its limits, and how to report back.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}

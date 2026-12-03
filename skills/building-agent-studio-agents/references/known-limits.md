@@ -13,9 +13,15 @@ Tools whose names do not start with `nofire_` (`schedule_check`, `vcs_propose_ch
 - An @mention of NOFire AI in Slack goes to the general NOFire AI chat, not to a named agent.
 - A spec's `automations` and `watch` keys do nothing. Triggers are added in the dashboard after publish.
 
+- Schedule-triggered runs have run without the agent's workflows: no workflow call, and the agent said the workflow was missing. A Slack-triggered run of another agent called its workflow. Guard for it, report it to NOFire AI, and trigger from a Slack post (for example a scheduled Slack message) when the agent cannot work without its workflow.
+- The agent has no link to the post that triggered it.
+- `schedule_check` takes `after: "merge"`: the minutes (at most 1440) count from the merge of the pull request the agent opened.
+
 ## Slack rendering
 
 - Most posts render only `**bold**`, `` `code` `` and `[label](url)`. Single asterisks and `:emoji_codes:` show as text. Use a bold status word, not emoji: emoji may not render reliably.
+
+- `slack_post_message` with `approval: allow` is read as `ask` (SPEC-W-002).
 
 ## Versions
 
@@ -23,7 +29,12 @@ Tools whose names do not start with `nofire_` (`schedule_check`, `vcs_propose_ch
 
 ## Writes
 
-- Inside a workflow, `vcs_propose_change` content is restricted to templated, pattern-safe values; the agent proposes edits of existing files itself with `approval: ask`.
+- Inside a workflow, `vcs_propose_change` content is restricted to templated, pattern-safe values (WF-E-032); the agent proposes edits of existing files itself with `approval: ask`.
+- `vcs_propose_change` writes each file's complete content. Read the file whole first, or the proposal replaces it.
+
+## Names
+
+- In agent specs, `nofire_get_investigation` is listed as `get_past_investigation` (SPEC-W-019).
 
 ## Tools
 

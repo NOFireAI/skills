@@ -27,16 +27,21 @@ For workflows, use the writing-agent-studio-workflows skill.
 5. **One anchor time T for every read.** T is now in a live run, or the time a person names. Event times (when the deploy was posted, when the alert fired) are separate inputs. Tools default to the current clock, so an unanchored replay of an old event reads today's data.
 6. **Runs are stateless.** "Already reported", "for an hour", "superseded" are computed from history each run (the same test one window earlier), never remembered.
 7. **Stay silent through `not_for`.** List every post shape in the channel that is not for the agent: other bots, other agents, alerts it does not own, people talking. The relevance judge reads it.
+8. **Guard every workflow.** A run can start without the workflows the spec lists (seen on schedule-triggered runs). The agent checks its tool list first. When a workflow is missing it makes no reads and posts exactly one line: "**Unknown** | <agent>: the <workflow> workflow was not offered to this run, so nothing was judged." Never let it guess the arithmetic.
+9. **Ask only for values a tool provides.** The agent has no link to the post that triggered it. A template that asks for one gets a placeholder posted. Write link patterns in full (`[<tag>](https://github.com/<org>/<repo>/commit/<sha>)`), never a short stand-in such as `<new link>`.
+10. **Edit whole files.** Before `vcs_propose_change` edits an existing file, the agent reads it whole and changes only the one field. A proposal with partial content replaces the whole file.
 
 ## Spec settings that matter
 
 - `max_rounds: 16` when the agent reads more than a few things (default 6, maximum 16). `max_tool_iterations` is ignored (SPEC-W-015). Too few rounds ends the run with no text.
 - Writes: `approval: ask` (a person approves in Slack) or `deny`. Tools that only read: `allow`.
 - Save order: workflows, then skills, then the agent draft (SPEC-E-024 when a named workflow is not saved yet).
+- `nofire_get_investigation` is listed as `get_past_investigation` in a spec (SPEC-W-019). This is the agent tool; the MCP tool keeps its name.
+- `slack_post_message` with `approval: allow` is read as `ask`: each post waits for an Approve (SPEC-W-002).
 
 ## The message is a recipe
 
-Write each message as a template: what the answer IS, part by part. Prohibitions ("never narrate", "no text before the template") do not stop the model from writing its reasoning, and everything in the final text is posted. See [references/slack-messages.md](references/slack-messages.md) for the format Slack actually renders and the template shapes.
+Write each message as a template: what the answer IS, part by part. Prohibitions ("never narrate", "no text before the template") do not stop the model from writing its reasoning, and everything in the final text is posted. Add one rule to every template: never post angle brackets or a placeholder; when a value is unknown, leave that part out. Every unknown answer is exactly one line. See [references/slack-messages.md](references/slack-messages.md) for the format Slack actually renders and the template shapes.
 
 ## Quiet runs
 
@@ -46,9 +51,17 @@ An empty answer is not silence: it posts "The agent did not produce an answer." 
 3. **Never** a high-frequency schedule (hourly, every 15 minutes) for a "post only when wrong" agent.
 Tell the person which of these you chose and why. A scheduled run always posts something, so do not promise silence on a schedule.
 
+## Check a fix after it merges
+
+When the agent proposes a fix behind Approve, close the loop:
+1. After the proposal, `schedule_check` with `after: "merge"` and `minutes` (at most 1440). It counts from the merge of the pull request the agent opened.
+2. When it fires, the agent reads the same signals again.
+3. A compute-only workflow judges them: each check has a value, a limit, a direction and a baseline (see writing-agent-studio-workflows).
+4. The agent posts one line in its thread: keep, or propose going back behind Approve. It never reverts a revert.
+
 ## Test before you hand over
 
-All tests are simulated: writes never run and nothing posts. Run 2 to 3 reps before trusting a wording. Read [references/testing.md](references/testing.md) for each test tool, its limits and what to check.
+All tests are simulated: writes never run and nothing posts. Run 2 to 3 reps before trusting a wording. Tests cannot show a workflow that is missing, a `schedule_check` that wakes, or a real workflow result: only live runs show those. After publish, read the first live runs with `NOFireAI:nofire_list_agent_runs` and `NOFireAI:nofire_get_agent_run`, and save each live bug as a case to replay before the next publish. Read [references/testing.md](references/testing.md) for each tool, its limits and what to check.
 
 ## Hand over
 
@@ -72,3 +85,8 @@ Platform behaviour that may change is in [references/known-limits.md](references
 | A static list of services or metrics in the skill | Discover each run; fall back to "unknown". |
 | Expecting a skill edit to change the live agent | Publish the agent again. |
 | Promising thread replies ("details", "why") reach the agent | Depends on the trigger that made the first post; check with one real reply after publish. |
+| A scheduled agent that assumes its workflow is there | Guard: check the tool list, post one Unknown line. Report the missing workflow to NOFire AI. |
+| "Thread: <link to the trigger post>" in a template | No tool gives it. Name the post's time and channel instead. |
+| A stand-in such as `<new link>` defined once and reused | Write the full link pattern every time. |
+| Proposing a one-field change with only that field as content | Read the file whole; keep every other byte. |
+| Trusting the workflow's own test cases to prove its rule | Have a separate agent work the cases from the skill text alone, then compare. |

@@ -38,7 +38,22 @@ Prefer **compute-only** workflows: the agent reads, passes numbers in, the workf
 5. **No `slice`, no `lists.range`.** For "the largest/smallest item": `list.filter(a, list.all(b, b.v <= a.v))[0]`.
 6. **Times:** `int(timestamp(inputs.t))` for unix seconds; `string(timestamp("1970-01-01T00:00:00Z") + duration(string(secs) + "s"))` back to RFC3339; `now` is the run start. Return RFC3339 or `HH:MM`, never raw unix seconds (agents echo them to people).
 7. **`for_each`:** no `output_schema` on the loop step (WF-E-006); give `item_schema` instead. Inside the body, steps read earlier body steps (`steps.x.output`); after the loop, `steps.<loop>.output` is the list of each item's last step output. An empty list is fine; `size()` is 0.
-8. **Writes:** every write step needs `approval: ask`. `vcs_propose_change` (an Agent Studio tool, not an MCP tool) content inside a workflow is restricted to templated, pattern-safe values: a workflow can create a new file from a template, but an edit of an existing file must be proposed by the agent itself (the workflow can build and validate the new text and return it).
+8. **Writes:** every write step needs `approval: ask` to save over MCP. `NOFireAI:nofire_check_workflow` accepts `allow`, but the save is refused (GEN-E-001); a person sets `allow` in the dashboard editor. `vcs_propose_change` file content cannot be built from data (WF-E-032): a workflow can create a new file only from text written in the spec, with patterned slots. An edit of an existing file is proposed by the agent; the workflow can build and check the new text and return it.
+9. **Size limits:** one expression is at most 4,096 bytes (WF-E-037): split it into steps. All expressions of a spec together are at most 32 KiB; the save is refused above that.
+10. **`item_schema` declares every field the loop body reads** (WF-E-026: `undefined field`).
+11. **`max_polls` is a literal integer** (WF-E-020), never an expression.
+12. **Step ids are not CEL words:** `loop` and similar are refused (WF-E-028).
+
+## Waiting, and checking a change after it merges
+
+A poll cannot wait for a clock time: `now` is fixed at the run start, and `until` sees only the tool result. To act some time after a merge, let the agent wait: `schedule_check` with `after: "merge"` (at most 1440 minutes). Then the agent reads the signals and calls a compute-only judging workflow. Once, `time()` failed on `grafana_query_metrics` while `vector(1)` worked and its sample carried the time; do not build a wait on that.
+
+A compute-only judge for "did the fix work":
+- Inputs: one item per check with `value`, `limit`, `bad_when` (`above` or `below`), an optional `baseline`, and a `ratio` (default 1.5).
+- A check is bad only when it is beyond its limit and, when a baseline is given, beyond the baseline by the ratio. Exactly at the limit or the ratio is ok. A check with no value is unknown, never 0.
+- Output: keep, propose going back or unknown, the worst check, and one line for the agent to post.
+
+Every number in a workflow is a policy input with the skill's default, and the agent passes the whole policy on every call, so an edited setting takes effect.
 
 ## Test loop
 
@@ -63,6 +78,7 @@ Inputs that break the input schema are refused before a run (`WF-T-001`), with n
 - Use numbers exact in binary at boundaries (1, 1.5, 1.75, 2, 3), so `==` at a limit means exactly equal.
 - Before trusting coverage, check every counted run has the same `spec_hash`.
 - Replay real data: when an agent test shows a simulated call to the workflow, save its exact arguments as a case. This is the only way to test the agent and the workflow together.
+- Check the rule independently. Cases written by the rule's author share its misreadings. A separate agent works the expected outputs from the skill text and the inputs only, without the workflow; compare field by field.
 
 ## Saving and versions
 
@@ -80,3 +96,6 @@ Inputs that break the input schema are refused before a run (`WF-T-001`), with n
 | A Grafana read step inside the workflow | Read in the agent; pass numbers to a compute-only workflow. |
 | Editing an existing file with `vcs_propose_change` in the workflow | Build and check the text in the workflow; the agent proposes it with `approval: ask`. |
 | Returning unix seconds | Return RFC3339 or `HH:MM`. |
+| A write step with `approval: allow`, saved over MCP | Refused (GEN-E-001). Use `ask`, or drop the write and let the agent post. |
+| A poll that waits 24 hours for a clock time | `schedule_check` with `after: "merge"` in the agent, then a compute-only judge. |
+| One long expression for a whole row | Split it into steps under 4,096 bytes each. |

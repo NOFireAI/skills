@@ -46,10 +46,25 @@ Not checked: discount cache behaviour after a restart.
 ### Before you start
 
 - You need a NOFire AI account.
-- Configure the NOFire AI MCP server in your agent. Follow the [MCP setup guide](https://docs.nofire.ai/mcp/getting-started). The skills refer to the server by the name the guide uses, `NOFireAI`.
-- Keep your MCP key in an environment variable and reference it from your agent's MCP configuration. Never paste the key into a file you commit.
+- Connect the NOFire AI MCP server to your agent, as `NOFireAI`. The skills refer to the server by that name.
 
-### Claude Code
+### Connect the MCP server
+
+Sign in with your NOFire AI account. No key is stored on your machine.
+
+1. Add the server without a key:
+
+   ```
+   claude mcp add --transport http NOFireAI https://mcp.nofire.ai/mcp
+   ```
+
+2. In Claude Code, run `/mcp`, choose `NOFireAI`, then **Authenticate**. Your browser opens. Sign in and approve.
+
+Other MCP clients work the same way: add the URL with no header, then sign in when the client asks.
+
+For CI or a server, use an API key from the NOFire AI dashboard instead. Keep it in an environment variable and send it as a bearer token. Never paste the key into a file you commit. See the [MCP setup guide](https://docs.nofire.ai/mcp/getting-started).
+
+### Install the skills in Claude Code
 
 1. Add the marketplace:
 

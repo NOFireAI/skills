@@ -22,10 +22,12 @@ If an investigation already exists for the problem, use the working-a-nofire-inv
 
 1. **Pin the question.** Service, environment and a time window in UTC. "Last night" becomes a window you write down.
    Then `NOFireAI:nofire_find_investigation` with the symptom. An investigation that covers the window is the best evidence you will get: read it with `NOFireAI:nofire_get_investigation` (and use the working-a-nofire-investigation skill when the engineer wants it fixed). One that covers only part of the window is a lead for the rest.
+   When the hand-over lists blind spots or open questions, ask NOFire AI to read them with `NOFireAI:nofire_ask_question` (for example traces it never queried, or where a rule is defined).
 2. **Find production.** `NOFireAI:nofire_list_applications` (then `NOFireAI:nofire_get_application`) shows where each service runs in each declared environment. Production is what the account declared. Use those exact cluster names everywhere: a cluster name that does not match returns a quiet "NOMINAL, nothing happened" summary, not an error.
 3. **Confirm the entity.** `NOFireAI:nofire_search_entities` with the cluster; use `match_type` exact rows only.
 4. **Start wide when unsure:** `NOFireAI:nofire_get_cluster_summary` with `hours` covering the window: hot entities and recent investigations.
 5. **What changed.** `NOFireAI:nofire_get_entity_changes` for the service with `hours` reaching back to the window. It returns at most 100 events, newest first: on a busy service it may not reach the window at all (check the oldest event's time). Then narrow: query the specific ReplicaSet or pod name (from a change event) to see when it started and stopped serving. `NOFireAI:nofire_get_recent_deploys` is cluster-wide and fills up the same way.
+   When a log stream, metric, job or datasource the alert reads is missing, also read the repository history (gitops, deploy manifests, ingress files): a component removed from the request path explains a missing stream, and its alert is obsolete.
 6. **Past incidents.** `NOFireAI:nofire_find_related_incidents` for the service and its dependencies, with `min_confidence` 0 when looking for leads. Read each root cause's confidence; they carry dates, not times.
 7. **Dependencies.** `NOFireAI:nofire_get_entity_dependencies`: callers, what it calls, what it uses. An empty list means "none" only when its coverage is `covered`; otherwise "unknown".
 8. **Knowledge.** `NOFireAI:nofire_search_knowledge` for the service wiki and runbooks: label conventions, owners, known issues.
@@ -54,3 +56,4 @@ Certainty words: confirmed (measured, alternatives ruled out), likely (measured)
 | Treating an incident's root cause as fact | Quote its confidence; below 0.5 is a lead. |
 | Blaming the deploy that lined up in time | A lead until a measured signal ties them. |
 | Guessing which environment is production | `nofire_list_applications`. |
+| Treating a missing log stream as an outage, or re-pointing its alert | Check the repository history for a decommission first. |

@@ -29,6 +29,7 @@ The investigation is a strong lead, not a verdict. Read its confidence, and trea
    - Work at the commit that was running (the image tag in the hand-over), not a stale local checkout: `git fetch` and read at that sha.
    - Verify each claim the fix depends on: the file and line named, who calls it, how often it runs. Compare the code's behaviour with the evidence's numbers and timing (steady hourly, at each deploy, after a given time).
    - Look for a second cause the investigation did not name, and for commits after the running image that already changed it.
+   - Check that what the alert or fix points at still exists. When the log stream, metric, job or datasource it reads is missing, read the repository history (gitops, deploy manifests, ingress files) for a decommission or migration first. An alert that watches a component removed from the request path is obsolete: the fix is to delete it, not to point it at another stream.
 4. **Tell the engineer** (template below) before changing code: what NOFire AI concluded, how sure it is, what the code check showed, and the change you propose.
 5. **Fix.** The smallest change that addresses the verified cause, with tests, on a branch, as a pull request. Name the investigation in the pull request.
 6. **Report and follow up** (next section), at the right moment.
@@ -38,8 +39,10 @@ The investigation is a strong lead, not a verdict. Read its confidence, and trea
 | Tool | When | Rules |
 |---|---|---|
 | `NOFireAI:nofire_report_step_applied` | After you ran one of the investigation's **recommended steps** (or tried to). | The step id and title come from the dashboard's "Copy instructions" brief; the hand-over does not list steps. Without a brief, ask the engineer to paste it. `applied` when the step took effect as intended (verified, not just merged); `partial` when part was done; `failed` when it did not take. Summary: what you ran, where (PR, commit, image), and what you saw. A repeat with the same step and outcome records nothing new; a different outcome adds an entry. It refuses while NOFire AI is still answering on the investigation: wait and call again. After a report, NOFire AI offers to re-check the symptoms. |
-| `NOFireAI:nofire_ask_question` | When you need NOFire AI to read evidence you cannot (metrics, logs, timing), or to check your code finding. | Ask one concrete, checkable question with your evidence in it. It opens a thread NOFire AI answers in; read it later with `nofire_get_investigation`. Teammates see only the thread's label until a person saves the answer as a note: tell the engineer to save it when it matters. |
+| `NOFireAI:nofire_ask_question` | When you need NOFire AI to read evidence you cannot (metrics, logs, timing), or to check your code finding. | Ask one concrete, checkable question with your evidence in it, for example where a rule or resource is defined, or to query a blind spot the hand-over lists (such as traces it never read). It opens a thread NOFire AI answers in; read it later with `nofire_get_investigation`. Teammates see only the thread's label until a person saves the answer as a note: tell the engineer to save it when it matters. |
 | `NOFireAI:nofire_retest_hypothesis` | When your code check contradicts a hypothesis verdict (H1…). | The reason is the engineer's words: draft it, have the engineer confirm or rewrite it. NOFire AI retests against the incident window; a person accepts or keeps the verdict in the dashboard. You cannot accept it. |
+
+A recommended step from a low-confidence root cause is a lead, not an order. When your check shows it is wrong, do not apply it: call `NOFireAI:nofire_retest_hypothesis` with the evidence (commit, file and line), and tell the engineer why. A person accepts the new verdict in the dashboard.
 
 Never report a step you did not attempt, and never report `failed` because a lookup failed. When no recommended step exists, follow up with `nofire_ask_question` instead.
 
@@ -67,3 +70,5 @@ The MCP tools do not read metric values. After the fix deploys, either report th
 | `applied` right after merge | `applied` after it took effect; otherwise `partial`. |
 | Retesting with your own reason | The reason is the engineer's words. |
 | Assuming teammates see your thread's answer | Only after a person saves it as a note. |
+| Re-pointing an alert whose source is missing | Check the repository history for a decommission; an obsolete alert is deleted. |
+| Applying a step you have evidence against | Retest the hypothesis with that evidence instead. |
